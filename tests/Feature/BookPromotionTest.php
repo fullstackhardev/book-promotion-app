@@ -6,6 +6,7 @@ use App\Models\ContactInquiry;
 use App\Models\Promotion;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\SampleCatalogSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -52,6 +53,7 @@ it('does not let authors change books belonging to another author', function () 
 });
 
 it('lists the four plans and records a promotion at the configured price', function () {
+    $this->seed(SampleCatalogSeeder::class);
     $author = User::factory()->create(['role' => 'author']);
     $book = Book::factory()->for($author)->create(['title' => 'A Small Beginning']);
 

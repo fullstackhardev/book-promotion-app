@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,7 +23,7 @@ class HomeController extends Controller
                     'price' => $book->price,
                     'author' => $book->user->name,
                     'coverImageUrl' => $book->cover_image_path
-                        ? Storage::disk('public')->url($book->cover_image_path)
+                        ? asset('storage/'.$book->cover_image_path)
                         : null,
                 ]),
         ]);

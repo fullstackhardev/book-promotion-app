@@ -30,5 +30,7 @@ class DatabaseSeeder extends Seeder
             'password' => $password ?? 'password',
             'role' => 'admin',
         ]);
+
+        $this->call(SampleCatalogSeeder::class);
     }
 }

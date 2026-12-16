@@ -8,11 +8,28 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'book_id', 'book_title', 'plan_id', 'plan_name', 'amount', 'status'])]
+#[Fillable([
+    'user_id',
+    'book_id',
+    'book_title',
+    'plan_id',
+    'plan_name',
+    'amount',
+    'status',
+    'stripe_checkout_session_id',
+    'stripe_payment_intent_id',
+])]
 class Promotion extends Model
 {
     /** @use HasFactory<PromotionFactory> */
     use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'amount' => 'integer',
+        ];
+    }
 
     /**
      * Get the author who booked the promotion.

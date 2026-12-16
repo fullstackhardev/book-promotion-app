@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { formatCurrency } from '@/lib/formatCurrency';
 import { store as storePromotion } from '@/routes/author/promotions';
+import { dashboard as authorDashboard } from '@/routes/author';
 
 type BookOption = { id: number; title: string };
 type Plan = { id: string; name: string; amount: number };
@@ -19,9 +20,15 @@ defineProps<{
     books: BookOption[];
     plans: Plan[];
     promotions: Promotion[];
+    checkoutAvailable: boolean;
+    checkoutCancelled: boolean;
 }>();
 
-const form = useForm({
+const form = useForm<{
+    book_id: number | '';
+    plan_id: string;
+    checkout?: string;
+}>({
     book_id: '' as number | '',
     plan_id: '',
 });
@@ -37,7 +44,21 @@ function bookPromotion(plan: Plan): void {
     <div>
         <h1 class="text-3xl font-semibold">Promotions</h1>
         <p class="mt-2 text-sm text-muted-foreground">
-            Choose a plan to book a promotion for one of your books.
+            Choose a plan and complete payment through Stripe Checkout.
+        </p>
+
+        <p
+            v-if="checkoutCancelled"
+            class="mt-4 rounded-md border bg-background px-4 py-3 text-sm text-muted-foreground"
+        >
+            Checkout was cancelled. No payment was made.
+        </p>
+        <p
+            v-if="!checkoutAvailable"
+            class="mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+            Stripe Checkout is not configured. Add STRIPE_SECRET and
+            STRIPE_WEBHOOK_SECRET to your environment.
         </p>
 
         <section class="mt-6 max-w-md rounded-xl border bg-background p-5">
@@ -59,6 +80,14 @@ function bookPromotion(plan: Plan): void {
                 {{ form.errors.book_id }}
             </p>
         </section>
+        <p v-if="!books.length" class="mt-3 text-sm text-muted-foreground">
+            Add a book before checkout.
+            <Link
+                :href="authorDashboard.url()"
+                class="underline underline-offset-4"
+                >Go to my books</Link
+            >
+        </p>
 
         <div
             v-if="plans.length"
@@ -74,22 +103,30 @@ function bookPromotion(plan: Plan): void {
                     {{ formatCurrency(plan.amount) }}
                 </p>
                 <p class="mt-2 flex-1 text-sm text-muted-foreground">
-                    One-time book promotion booking.
+                    One-time promotion for your selected book.
                 </p>
                 <button
                     type="button"
-                    :disabled="form.processing || !books.length"
+                    :disabled="
+                        form.processing || !books.length || !checkoutAvailable
+                    "
                     class="mt-5 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
                     @click="bookPromotion(plan)"
                 >
                     {{
                         form.processing && form.plan_id === plan.id
-                            ? 'Booking...'
-                            : 'Book this plan'
+                            ? 'Opening checkout...'
+                            : 'Continue to checkout'
                     }}
                 </button>
             </article>
         </div>
+        <p v-if="form.errors.checkout" class="mt-4 text-sm text-destructive">
+            {{ form.errors.checkout }}
+        </p>
+        <p v-if="form.errors.plan_id" class="mt-2 text-sm text-destructive">
+            {{ form.errors.plan_id }}
+        </p>
         <p
             v-else
             class="mt-6 rounded-xl border border-dashed p-6 text-sm text-muted-foreground"

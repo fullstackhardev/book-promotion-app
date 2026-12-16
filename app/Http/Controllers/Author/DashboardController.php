@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Author;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,7 +19,7 @@ class DashboardController extends Controller
                 'description' => $book->description,
                 'price' => $book->price,
                 'coverImageUrl' => $book->cover_image_path
-                    ? Storage::disk('public')->url($book->cover_image_path)
+                    ? asset('storage/'.$book->cover_image_path)
                     : null,
             ]),
         ]);

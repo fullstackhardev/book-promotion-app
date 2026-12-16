@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Author;
 
 use App\Http\Controllers\Controller;
 use App\Models\Book;
-use Illuminate\Http\RedirectResponse;
+use App\Models\PromotionPlan;
+use App\Services\StripeCheckoutService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Stripe\Exception\ApiErrorException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class PromotionController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, StripeCheckoutService $checkout): Response
     {
         $books = $request->user()->books()->latest()->get();
 
@@ -21,12 +24,14 @@ class PromotionController extends Controller
                 'id' => $book->id,
                 'title' => $book->title,
             ]),
-            'plans' => collect(config('book-promotions.plans'))
-                ->map(fn (array $plan, string $id) => [
-                    'id' => $id,
-                    ...$plan,
-                ])
-                ->values(),
+            'plans' => PromotionPlan::query()
+                ->orderBy('amount')
+                ->get(['slug', 'name', 'amount'])
+                ->map(fn (PromotionPlan $plan) => [
+                    'id' => $plan->slug,
+                    'name' => $plan->name,
+                    'amount' => $plan->amount,
+                ]),
             'promotions' => $request->user()->promotions()->latest()->get([
                 'id',
                 'book_id',
@@ -36,11 +41,12 @@ class PromotionController extends Controller
                 'status',
                 'created_at',
             ]),
-            'currency' => config('book-promotions.currency'),
+            'checkoutAvailable' => $checkout->isConfigured(),
+            'checkoutCancelled' => $request->boolean('cancelled'),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, StripeCheckoutService $checkout): SymfonyResponse
     {
         $validated = $request->validate([
             'book_id' => [
@@ -48,21 +54,58 @@ class PromotionController extends Controller
                 'integer',
                 Rule::exists('books', 'id')->where('user_id', $request->user()->id),
             ],
-            'plan_id' => ['required', 'string', Rule::in(array_keys(config('book-promotions.plans')))],
+            'plan_id' => ['required', 'string', Rule::exists('promotion_plans', 'slug')],
         ]);
 
+        if (! $checkout->isConfigured()) {
+            return back()->withErrors([
+                'checkout' => 'Stripe Checkout is not configured. Add the Stripe secret and webhook keys to your environment.',
+            ]);
+        }
+
         $book = $request->user()->books()->findOrFail($validated['book_id']);
-        $plan = config('book-promotions.plans.'.$validated['plan_id']);
+        $plan = PromotionPlan::query()->where('slug', $validated['plan_id'])->firstOrFail();
+
+        try {
+            $session = $checkout->createSession($request->user(), $book, $plan);
+        } catch (ApiErrorException $exception) {
+            report($exception);
+
+            return back()->withErrors([
+                'checkout' => 'Stripe could not start checkout. Please try again.',
+            ]);
+        }
 
         $request->user()->promotions()->create([
             'book_id' => $book->id,
             'book_title' => $book->title,
-            'plan_id' => $validated['plan_id'],
-            'plan_name' => $plan['name'],
-            'amount' => $plan['amount'],
+            'plan_id' => $plan->slug,
+            'plan_name' => $plan->name,
+            'amount' => $plan->amount,
             'status' => 'pending',
+            'stripe_checkout_session_id' => $session->id,
         ]);
 
-        return to_route('author.promotions')->with('success', 'Promotion booked.');
+        return Inertia::location($session->url);
+    }
+
+    public function success(Request $request): Response
+    {
+        $validated = $request->validate([
+            'session_id' => ['required', 'string', 'max:255'],
+        ]);
+
+        $promotion = $request->user()->promotions()
+            ->where('stripe_checkout_session_id', $validated['session_id'])
+            ->firstOrFail();
+
+        return Inertia::render('author/PromotionSuccess', [
+            'promotion' => [
+                'bookTitle' => $promotion->book_title,
+                'planName' => $promotion->plan_name,
+                'amount' => $promotion->amount,
+                'status' => $promotion->status,
+            ],
+        ]);
     }
 }

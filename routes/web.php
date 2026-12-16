@@ -9,6 +9,7 @@ use App\Http\Controllers\ContactInquiryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NewsletterSubscriberController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ Route::post('/contact', [ContactInquiryController::class, 'store'])
 Route::post('/newsletter', [NewsletterSubscriberController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('newsletter-subscribers.store');
+Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 
 Route::get('/author/login', function (Request $request) {
     if ($request->user()) {
@@ -45,7 +47,11 @@ Route::middleware(['auth', 'role:author'])->prefix('author')->name('author.')->g
     Route::patch('/books/{book}', [BookController::class, 'update'])->name('books.update');
     Route::delete('/books/{book}', [BookController::class, 'destroy'])->name('books.destroy');
     Route::get('/promotions', [PromotionController::class, 'index'])->name('promotions');
-    Route::post('/promotions', [PromotionController::class, 'store'])->name('promotions.store');
+    Route::post('/promotions', [PromotionController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('promotions.store');
+    Route::get('/promotions/success', [PromotionController::class, 'success'])
+        ->name('promotions.success');
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
