@@ -14,8 +14,16 @@ class LoginResponse implements LoginResponseContract
 
     public function toResponse($request): Response
     {
-        return $request->wantsJson()
-            ? new JsonResponse(['two_factor' => false], 200)
-            : redirect()->intended($this->redirectPathForCurrentTeam($request, Fortify::redirects('login')));
+        if ($request->wantsJson()) {
+            return new JsonResponse(['two_factor' => false], 200);
+        }
+
+        $destination = match ($request->input('role')) {
+            'admin' => route('admin.dashboard'),
+            'author' => route('author.dashboard'),
+            default => $this->redirectPathForCurrentTeam($request, Fortify::redirects('login')),
+        };
+
+        return redirect()->intended($destination);
     }
 }

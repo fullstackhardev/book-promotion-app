@@ -1,0 +1,151 @@
+<script setup lang="ts">
+import { Head, useForm } from '@inertiajs/vue3';
+import { formatCurrency } from '@/lib/formatCurrency';
+import { store as storePromotion } from '@/routes/author/promotions';
+
+type BookOption = { id: number; title: string };
+type Plan = { id: string; name: string; amount: number };
+type Promotion = {
+    id: number;
+    book_id: number | null;
+    book_title: string;
+    plan_name: string;
+    amount: number;
+    status: string;
+    created_at: string;
+};
+
+defineProps<{
+    books: BookOption[];
+    plans: Plan[];
+    promotions: Promotion[];
+}>();
+
+const form = useForm({
+    book_id: '' as number | '',
+    plan_id: '',
+});
+
+function bookPromotion(plan: Plan): void {
+    form.plan_id = plan.id;
+    form.post(storePromotion.url());
+}
+</script>
+
+<template>
+    <Head title="Promotions" />
+    <div>
+        <h1 class="text-3xl font-semibold">Promotions</h1>
+        <p class="mt-2 text-sm text-muted-foreground">
+            Choose a plan to book a promotion for one of your books.
+        </p>
+
+        <section class="mt-6 max-w-md rounded-xl border bg-background p-5">
+            <label for="book" class="text-sm font-medium"
+                >Book to promote</label
+            >
+            <select
+                id="book"
+                v-model="form.book_id"
+                class="mt-2 w-full rounded-md border bg-background px-3 py-2"
+                :disabled="!books.length"
+            >
+                <option value="" disabled>Select a book</option>
+                <option v-for="book in books" :key="book.id" :value="book.id">
+                    {{ book.title }}
+                </option>
+            </select>
+            <p v-if="form.errors.book_id" class="mt-1 text-sm text-destructive">
+                {{ form.errors.book_id }}
+            </p>
+        </section>
+
+        <div
+            v-if="plans.length"
+            class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
+            <article
+                v-for="plan in plans"
+                :key="plan.id"
+                class="flex flex-col rounded-xl border bg-background p-5"
+            >
+                <h2 class="text-lg font-semibold">{{ plan.name }}</h2>
+                <p class="mt-3 text-2xl font-semibold">
+                    {{ formatCurrency(plan.amount) }}
+                </p>
+                <p class="mt-2 flex-1 text-sm text-muted-foreground">
+                    One-time book promotion booking.
+                </p>
+                <button
+                    type="button"
+                    :disabled="form.processing || !books.length"
+                    class="mt-5 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                    @click="bookPromotion(plan)"
+                >
+                    {{
+                        form.processing && form.plan_id === plan.id
+                            ? 'Booking...'
+                            : 'Book this plan'
+                    }}
+                </button>
+            </article>
+        </div>
+        <p
+            v-else
+            class="mt-6 rounded-xl border border-dashed p-6 text-sm text-muted-foreground"
+        >
+            No promotion plans are available.
+        </p>
+
+        <section class="mt-12">
+            <h2 class="text-xl font-semibold">My promotions</h2>
+            <div
+                v-if="promotions.length"
+                class="mt-4 overflow-x-auto rounded-xl border bg-background"
+            >
+                <table class="w-full min-w-[640px] text-left text-sm">
+                    <thead class="border-b bg-muted/40 text-muted-foreground">
+                        <tr>
+                            <th class="px-4 py-3 font-medium">Book</th>
+                            <th class="px-4 py-3 font-medium">Plan</th>
+                            <th class="px-4 py-3 font-medium">Date</th>
+                            <th class="px-4 py-3 font-medium">Amount</th>
+                            <th class="px-4 py-3 font-medium">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="promotion in promotions"
+                            :key="promotion.id"
+                            class="border-b last:border-0"
+                        >
+                            <td class="px-4 py-3">
+                                {{ promotion.book_title }}
+                            </td>
+                            <td class="px-4 py-3">{{ promotion.plan_name }}</td>
+                            <td class="px-4 py-3">
+                                {{
+                                    new Date(
+                                        promotion.created_at,
+                                    ).toLocaleDateString('en-IN')
+                                }}
+                            </td>
+                            <td class="px-4 py-3">
+                                {{ formatCurrency(promotion.amount) }}
+                            </td>
+                            <td class="px-4 py-3 capitalize">
+                                {{ promotion.status }}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p
+                v-else
+                class="mt-4 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground"
+            >
+                You haven't booked a promotion yet.
+            </p>
+        </section>
+    </div>
+</template>

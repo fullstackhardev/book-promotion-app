@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { login } from '@/routes';
 import { store } from '@/routes/register';
+import { login as authorLogin } from '@/routes/author';
 import type { TeamInvitationContext } from '@/types';
 
 defineProps<{
@@ -113,15 +113,7 @@ defineOptions({
         <div class="text-center text-sm text-muted-foreground">
             Already have an account?
             <TextLink
-                :href="
-                    teamInvitation
-                        ? login.url({
-                              query: {
-                                  invitation: teamInvitation.code,
-                              },
-                          })
-                        : login()
-                "
+                :href="authorLogin.url()"
                 class="underline underline-offset-4"
                 :tabindex="6"
                 data-test="team-invitation-login-link"
