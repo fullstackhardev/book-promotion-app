@@ -4,13 +4,16 @@ use App\Mail\ContactInquiryReply;
 use App\Models\Book;
 use App\Models\ContactInquiry;
 use App\Models\Promotion;
+use App\Models\PromotionPlan;
 use App\Models\User;
+use App\Services\StripeCheckoutService;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\SampleCatalogSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Stripe\Checkout\Session;
 
 it('lets authors create books that appear in the public catalog', function () {
     Storage::fake('public');
@@ -56,6 +59,31 @@ it('lists the four plans and records a promotion at the configured price', funct
     $this->seed(SampleCatalogSeeder::class);
     $author = User::factory()->create(['role' => 'author']);
     $book = Book::factory()->for($author)->create(['title' => 'A Small Beginning']);
+    $plan = PromotionPlan::query()->where('slug', 'featured')->firstOrFail();
+    $startDate = now()->addDay()->toDateString();
+    $endDate = now()->addDays(8)->toDateString();
+    $checkoutSession = Session::constructFrom([
+        'id' => 'cs_test_promotion',
+        'url' => 'https://checkout.stripe.test/session',
+    ]);
+
+    $checkout = Mockery::mock(StripeCheckoutService::class);
+    $checkout->shouldReceive('isConfigured')->twice()->andReturnTrue();
+    $checkout->shouldReceive('createSession')
+        ->once()
+        ->withArgs(fn (
+            User $sessionAuthor,
+            Book $sessionBook,
+            PromotionPlan $sessionPlan,
+            string $sessionStartDate,
+            string $sessionEndDate,
+        ): bool => $sessionAuthor->is($author)
+            && $sessionBook->is($book)
+            && $sessionPlan->is($plan)
+            && $sessionStartDate === $startDate
+            && $sessionEndDate === $endDate)
+        ->andReturn($checkoutSession);
+    $this->app->instance(StripeCheckoutService::class, $checkout);
 
     $this->actingAs($author)
         ->get(route('author.promotions'))
@@ -69,8 +97,10 @@ it('lists the four plans and records a promotion at the configured price', funct
         ->post(route('author.promotions.store'), [
             'book_id' => $book->id,
             'plan_id' => 'featured',
+            'start_date' => $startDate,
+            'end_date' => $endDate,
         ])
-        ->assertRedirect(route('author.promotions'));
+        ->assertRedirect('https://checkout.stripe.test/session');
 
     $this->assertDatabaseHas('promotions', [
         'user_id' => $author->id,
@@ -80,6 +110,28 @@ it('lists the four plans and records a promotion at the configured price', funct
         'amount' => 999,
         'status' => 'pending',
     ]);
+
+    $promotion = Promotion::query()->firstOrFail();
+
+    expect($promotion->start_date->toDateString())->toBe($startDate);
+    expect($promotion->end_date->toDateString())->toBe($endDate);
+});
+
+it('rejects promotion dates that end before they start', function () {
+    $this->seed(SampleCatalogSeeder::class);
+    $author = User::factory()->create(['role' => 'author']);
+    $book = Book::factory()->for($author)->create();
+
+    $this->actingAs($author)
+        ->post(route('author.promotions.store'), [
+            'book_id' => $book->id,
+            'plan_id' => 'starter',
+            'start_date' => now()->addDays(2)->toDateString(),
+            'end_date' => now()->addDay()->toDateString(),
+        ])
+        ->assertSessionHasErrors('end_date');
+
+    expect(Promotion::count())->toBe(0);
 });
 
 it('rejects promotion bookings for books owned by another author', function () {
@@ -91,6 +143,8 @@ it('rejects promotion bookings for books owned by another author', function () {
         ->post(route('author.promotions.store'), [
             'book_id' => $book->id,
             'plan_id' => 'starter',
+            'start_date' => now()->addDay()->toDateString(),
+            'end_date' => now()->addDays(2)->toDateString(),
         ])
         ->assertSessionHasErrors('book_id');
 

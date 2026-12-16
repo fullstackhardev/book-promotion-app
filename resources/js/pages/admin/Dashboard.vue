@@ -18,6 +18,8 @@ type Order = {
     amount: number;
     status: string;
     created_at: string;
+    start_date: string | null;
+    end_date: string | null;
 };
 
 type Inquiry = {
@@ -97,7 +99,10 @@ defineProps<{
                             <th class="px-4 py-3 font-medium">Author</th>
                             <th class="px-4 py-3 font-medium">Book</th>
                             <th class="px-4 py-3 font-medium">Plan</th>
-                            <th class="px-4 py-3 font-medium">Date</th>
+                            <th class="px-4 py-3 font-medium">Ordered</th>
+                            <th class="px-4 py-3 font-medium">
+                                Promotion dates
+                            </th>
                             <th class="px-4 py-3 font-medium">Amount</th>
                             <th class="px-4 py-3 font-medium">Status</th>
                         </tr>
@@ -123,6 +128,13 @@ defineProps<{
                                         order.created_at,
                                     ).toLocaleDateString('en-IN')
                                 }}
+                            </td>
+                            <td class="px-4 py-3">
+                                <span v-if="order.start_date && order.end_date">
+                                    {{ order.start_date.slice(0, 10) }} -
+                                    {{ order.end_date.slice(0, 10) }}
+                                </span>
+                                <span v-else>Not scheduled</span>
                             </td>
                             <td class="px-4 py-3">
                                 {{ formatCurrency(order.amount) }}

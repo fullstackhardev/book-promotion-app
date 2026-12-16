@@ -40,6 +40,8 @@ class PromotionController extends Controller
                 'amount',
                 'status',
                 'created_at',
+                'start_date',
+                'end_date',
             ]),
             'checkoutAvailable' => $checkout->isConfigured(),
             'checkoutCancelled' => $request->boolean('cancelled'),
@@ -55,6 +57,8 @@ class PromotionController extends Controller
                 Rule::exists('books', 'id')->where('user_id', $request->user()->id),
             ],
             'plan_id' => ['required', 'string', Rule::exists('promotion_plans', 'slug')],
+            'start_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
         ]);
 
         if (! $checkout->isConfigured()) {
@@ -67,7 +71,13 @@ class PromotionController extends Controller
         $plan = PromotionPlan::query()->where('slug', $validated['plan_id'])->firstOrFail();
 
         try {
-            $session = $checkout->createSession($request->user(), $book, $plan);
+            $session = $checkout->createSession(
+                $request->user(),
+                $book,
+                $plan,
+                $validated['start_date'],
+                $validated['end_date'],
+            );
         } catch (ApiErrorException $exception) {
             report($exception);
 
@@ -83,6 +93,8 @@ class PromotionController extends Controller
             'plan_name' => $plan->name,
             'amount' => $plan->amount,
             'status' => 'pending',
+            'start_date' => $validated['start_date'],
+            'end_date' => $validated['end_date'],
             'stripe_checkout_session_id' => $session->id,
         ]);
 
@@ -105,6 +117,8 @@ class PromotionController extends Controller
                 'planName' => $promotion->plan_name,
                 'amount' => $promotion->amount,
                 'status' => $promotion->status,
+                'startDate' => $promotion->start_date?->toDateString(),
+                'endDate' => $promotion->end_date?->toDateString(),
             ],
         ]);
     }

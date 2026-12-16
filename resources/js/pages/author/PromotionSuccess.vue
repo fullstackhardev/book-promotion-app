@@ -9,6 +9,8 @@ defineProps<{
         planName: string;
         amount: number;
         status: string;
+        startDate: string | null;
+        endDate: string | null;
     };
 }>();
 </script>
@@ -28,6 +30,13 @@ defineProps<{
         </p>
         <p class="mt-2 text-sm text-muted-foreground">
             Amount: {{ formatCurrency(promotion.amount) }}
+        </p>
+        <p
+            v-if="promotion.startDate && promotion.endDate"
+            class="mt-2 text-sm text-muted-foreground"
+        >
+            Promotion dates: {{ promotion.startDate }} to
+            {{ promotion.endDate }}
         </p>
         <p
             v-if="promotion.status === 'pending'"

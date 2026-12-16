@@ -179,6 +179,8 @@ const page = usePage();
                         </p>
                         <Form
                             v-bind="storeContactInquiry.form()"
+                            reset-on-success
+                            :options="{ preserveScroll: true }"
                             v-slot="{ errors, processing }"
                             class="mt-5 grid gap-3"
                         >

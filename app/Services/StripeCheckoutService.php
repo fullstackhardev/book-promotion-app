@@ -17,8 +17,13 @@ class StripeCheckoutService
             && filled(config('services.stripe.webhook_secret'));
     }
 
-    public function createSession(User $author, Book $book, PromotionPlan $plan): Session
-    {
+    public function createSession(
+        User $author,
+        Book $book,
+        PromotionPlan $plan,
+        string $startDate,
+        string $endDate,
+    ): Session {
         if (! $this->isConfigured()) {
             throw new RuntimeException('Stripe Checkout is not configured.');
         }
@@ -44,7 +49,7 @@ class StripeCheckoutService
                     'unit_amount' => $plan->amount * 100,
                     'product_data' => [
                         'name' => $plan->name,
-                        'description' => 'Promotion for: '.$book->title,
+                        'description' => 'Promotion for: '.$book->title.' ('.$startDate.' to '.$endDate.')',
                     ],
                 ],
             ]],
@@ -52,6 +57,8 @@ class StripeCheckoutService
                 'author_id' => (string) $author->id,
                 'book_id' => (string) $book->id,
                 'plan_id' => $plan->slug,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
             ],
         ]);
     }

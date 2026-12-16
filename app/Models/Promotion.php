@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'plan_name',
     'amount',
     'status',
+    'start_date',
+    'end_date',
     'stripe_checkout_session_id',
     'stripe_payment_intent_id',
 ])]
@@ -28,6 +30,8 @@ class Promotion extends Model
     {
         return [
             'amount' => 'integer',
+            'start_date' => 'date',
+            'end_date' => 'date',
         ];
     }
 
