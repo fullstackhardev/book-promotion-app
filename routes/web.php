@@ -1,7 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\AuthorsController;
 use App\Http\Controllers\Admin\ContactInquiryReplyController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\InquiriesController;
+use App\Http\Controllers\Admin\NewsletterSubscribersController;
+use App\Http\Controllers\Admin\OrdersController;
 use App\Http\Controllers\Author\BookController;
 use App\Http\Controllers\Author\DashboardController as AuthorDashboardController;
 use App\Http\Controllers\Author\PromotionController;
@@ -9,6 +13,8 @@ use App\Http\Controllers\ContactInquiryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NewsletterSubscriberController;
+use App\Http\Controllers\PublicSite\CatalogController;
+use App\Http\Controllers\PublicSite\ContactPageController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
@@ -17,6 +23,11 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/books', [CatalogController::class, 'index'])->name('books.index');
+Route::get('/books/{book}', [CatalogController::class, 'show'])
+    ->whereNumber('book')
+    ->name('books.show');
+Route::get('/contact', ContactPageController::class)->name('contact');
 Route::post('/contact', [ContactInquiryController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('contact-inquiries.store');
@@ -56,6 +67,10 @@ Route::middleware(['auth', 'role:author'])->prefix('author')->name('author.')->g
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+    Route::get('/authors', AuthorsController::class)->name('authors');
+    Route::get('/orders', OrdersController::class)->name('orders');
+    Route::get('/inquiries', InquiriesController::class)->name('inquiries');
+    Route::get('/subscribers', NewsletterSubscribersController::class)->name('subscribers');
     Route::post('/inquiries/{contactInquiry}/reply', [ContactInquiryReplyController::class, 'store'])
         ->name('inquiries.reply');
 });

@@ -22,6 +22,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             flash: {
                 success?: string;
+                newsletterSuccess?: string;
             };
             sidebarOpen: boolean;
             currentTeam: Team | null;

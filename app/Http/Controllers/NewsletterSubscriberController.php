@@ -16,6 +16,6 @@ class NewsletterSubscriberController extends Controller
 
         NewsletterSubscriber::create($validated);
 
-        return to_route('home')->with('success', 'You are subscribed to the newsletter.');
+        return to_route('home')->with('newsletterSuccess', 'You are subscribed to the newsletter.');
     }
 }

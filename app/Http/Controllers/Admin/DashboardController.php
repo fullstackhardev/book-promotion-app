@@ -15,17 +15,12 @@ class DashboardController extends Controller
     public function __invoke(): Response
     {
         return Inertia::render('admin/Dashboard', [
-            'authors' => User::query()
-                ->where('role', 'author')
-                ->withCount('books')
-                ->orderBy('name')
-                ->get(['id', 'name', 'email', 'created_at']),
-            'orders' => Promotion::query()
-                ->with('user:id,name,email')
-                ->latest()
-                ->get(),
-            'inquiries' => ContactInquiry::query()->latest()->get(),
-            'subscribers' => NewsletterSubscriber::query()->latest()->get(),
+            'stats' => [
+                'authors' => User::query()->where('role', 'author')->count(),
+                'orders' => Promotion::query()->count(),
+                'openInquiries' => ContactInquiry::query()->where('status', 'pending')->count(),
+                'subscribers' => NewsletterSubscriber::query()->count(),
+            ],
         ]);
     }
 }

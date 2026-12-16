@@ -3,6 +3,7 @@ import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
+import PublicLayout from '@/layouts/PublicLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 
@@ -13,9 +14,12 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'Welcome':
+                return PublicLayout;
             case name === 'auth/Login':
             case name === 'auth/Register':
                 return null;
+            case name.startsWith('public/'):
+                return PublicLayout;
             case name.startsWith('author/'):
             case name.startsWith('admin/'):
                 return DashboardLayout;

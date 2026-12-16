@@ -67,7 +67,7 @@ function bookPromotion(): void {
         </p>
         <p
             v-if="!checkoutAvailable"
-            class="mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            class="mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
         >
             Stripe Checkout is not configured. Add STRIPE_SECRET and
             STRIPE_WEBHOOK_SECRET to your environment.
@@ -83,7 +83,7 @@ function bookPromotion(): void {
                         id="book"
                         v-model="form.book_id"
                         required
-                        class="w-full rounded-md border bg-background px-3 py-2"
+                        class="w-full rounded-md border bg-background px-3 py-2 text-foreground"
                         :disabled="!books.length"
                     >
                         <option value="" disabled>Select a book</option>
@@ -114,7 +114,7 @@ function bookPromotion(): void {
                             type="date"
                             required
                             :min="minimumPromotionDate"
-                            class="rounded-md border bg-background px-3 py-2 text-sm"
+                            class="rounded-md border bg-background px-3 py-2 text-sm text-foreground"
                         />
                         <p
                             v-if="form.errors.start_date"
@@ -133,7 +133,7 @@ function bookPromotion(): void {
                             type="date"
                             required
                             :min="form.start_date || minimumPromotionDate"
-                            class="rounded-md border bg-background px-3 py-2 text-sm"
+                            class="rounded-md border bg-background px-3 py-2 text-sm text-foreground"
                         />
                         <p
                             v-if="form.errors.end_date"

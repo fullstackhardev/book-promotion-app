@@ -15,12 +15,11 @@ class HomeController extends Controller
                 ->whereHas('user', fn ($query) => $query->where('role', 'author'))
                 ->with('user:id,name')
                 ->latest()
+                ->limit(4)
                 ->get()
                 ->map(fn (Book $book) => [
                     'id' => $book->id,
                     'title' => $book->title,
-                    'description' => $book->description,
-                    'price' => $book->price,
                     'author' => $book->user->name,
                     'coverImageUrl' => $book->cover_image_path
                         ? asset('storage/'.$book->cover_image_path)

@@ -93,7 +93,7 @@ function submitBook(): void {
                             v-model="form.title"
                             required
                             maxlength="255"
-                            class="rounded-md border px-3 py-2"
+                            class="rounded-md border bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground"
                         />
                         <span
                             v-if="form.errors.title"
@@ -109,7 +109,7 @@ function submitBook(): void {
                             min="0"
                             step="0.01"
                             required
-                            class="rounded-md border px-3 py-2"
+                            class="rounded-md border bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground"
                         />
                         <span
                             v-if="form.errors.price"
@@ -124,7 +124,7 @@ function submitBook(): void {
                         v-model="form.description"
                         required
                         rows="4"
-                        class="rounded-md border px-3 py-2"
+                        class="rounded-md border bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground"
                     />
                     <span
                         v-if="form.errors.description"
@@ -137,7 +137,7 @@ function submitBook(): void {
                     <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
-                        class="rounded-md border px-3 py-2"
+                        class="rounded-md border bg-background px-3 py-2 text-foreground file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-foreground"
                         @change="setCoverImage"
                     />
                     <span
@@ -163,7 +163,7 @@ function submitBook(): void {
                     <button
                         v-if="editingBookId"
                         type="button"
-                        class="rounded-md border px-4 py-2 text-sm"
+                        class="rounded-md border bg-background px-4 py-2 text-sm hover:bg-muted"
                         @click="cancelEdit"
                     >
                         Cancel

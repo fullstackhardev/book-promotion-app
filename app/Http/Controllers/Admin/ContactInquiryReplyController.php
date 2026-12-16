@@ -25,6 +25,6 @@ class ContactInquiryReplyController extends Controller
             'replied_at' => now(),
         ]);
 
-        return to_route('admin.dashboard')->with('success', 'Reply sent.');
+        return to_route('admin.inquiries')->with('success', 'Reply sent.');
     }
 }

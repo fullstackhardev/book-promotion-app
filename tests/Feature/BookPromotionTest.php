@@ -37,6 +37,29 @@ it('lets authors create books that appear in the public catalog', function () {
             ->where('books.0.title', 'A Small Beginning')
             ->where('books.0.author', $author->name),
         );
+
+    $this->get(route('books.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/Books')
+            ->where('books.0.title', 'A Small Beginning')
+            ->where('books.0.author', $author->name),
+        );
+
+    $this->get(route('books.show', $book))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/Book')
+            ->where('book.title', 'A Small Beginning')
+            ->where('book.description', 'A story about a new beginning.')
+            ->where('book.author', $author->name),
+        );
+
+    $this->get(route('contact'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/Contact'),
+        );
 });
 
 it('does not let authors change books belonging to another author', function () {
@@ -165,11 +188,32 @@ it('restricts admin and author dashboards to their matching roles', function () 
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/Dashboard')
-            ->has('authors')
-            ->has('orders')
-            ->has('inquiries')
-            ->has('subscribers'),
+            ->has('stats.authors')
+            ->has('stats.orders')
+            ->has('stats.openInquiries')
+            ->has('stats.subscribers'),
         );
+
+    foreach ([
+        ['admin.authors', 'admin/Authors', 'authors'],
+        ['admin.orders', 'admin/Orders', 'orders'],
+        ['admin.inquiries', 'admin/Inquiries', 'inquiries'],
+        ['admin.subscribers', 'admin/Subscribers', 'subscribers'],
+    ] as [$route, $component, $prop]) {
+        $this->actingAs($admin)
+            ->get(route($route))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component($component)
+                ->has($prop),
+            );
+    }
+
+    foreach (['admin.authors', 'admin.orders', 'admin.inquiries', 'admin.subscribers'] as $route) {
+        $this->actingAs($author)
+            ->get(route($route))
+            ->assertForbidden();
+    }
 });
 
 it('requires admin credentials to use the admin login interface', function () {
@@ -229,7 +273,7 @@ it('emails an admin reply and marks the contact inquiry as replied', function ()
         ->post(route('admin.inquiries.reply', $inquiry), [
             'reply' => 'Thanks for getting in touch.',
         ])
-        ->assertRedirect(route('admin.dashboard'));
+        ->assertRedirect(route('admin.inquiries'));
 
     $this->assertDatabaseHas('contact_inquiries', [
         'id' => $inquiry->id,
@@ -244,19 +288,33 @@ it('stores public contact inquiries and newsletter subscriptions', function () {
     $this->post(route('contact-inquiries.store'), [
         'name' => 'Reader',
         'email' => 'reader@example.com',
-        'subject' => 'Book question',
         'message' => 'I have a question about a book.',
-    ])->assertRedirect(route('home'));
+    ])
+        ->assertRedirect(route('contact'))
+        ->assertSessionHas('success', 'Your message has been received.');
 
     $this->post(route('newsletter-subscribers.store'), [
         'email' => 'reader@example.com',
-    ])->assertRedirect(route('home'));
+    ])
+        ->assertRedirect(route('home'))
+        ->assertSessionHas('newsletterSuccess', 'You are subscribed to the newsletter.');
 
     $this->assertDatabaseHas('contact_inquiries', [
         'email' => 'reader@example.com',
-        'subject' => 'Book question',
+        'subject' => 'I have a question about a book.',
     ]);
     $this->assertDatabaseHas('newsletter_subscribers', [
         'email' => 'reader@example.com',
     ]);
+});
+
+it('returns contact form validation errors to the contact page', function () {
+    $this->from(route('contact'))
+        ->post(route('contact-inquiries.store'), [
+            'name' => 'Reader',
+            'email' => 'not-an-email',
+            'message' => '',
+        ])
+        ->assertRedirect(route('contact'))
+        ->assertSessionHasErrors(['email', 'message']);
 });

@@ -47,7 +47,7 @@ defineProps<{
         </p>
         <p
             v-else-if="promotion.status === 'paid'"
-            class="mt-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-800"
+            class="mt-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-200"
         >
             Payment confirmed. Your promotion is booked.
         </p>
